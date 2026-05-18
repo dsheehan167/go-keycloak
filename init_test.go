@@ -27,6 +27,7 @@ const (
 	testRoleID          = "role-uuid"
 	testRoleName        = "test-role"
 	testUserID          = "user-uuid"
+	testUsername        = "alice"
 	testGroupID         = "group-uuid"
 	testGroupName       = "test-group"
 	testAudience        = "test-audience"
@@ -91,6 +92,7 @@ func testMux() *http.ServeMux {
 
 	// Users.
 	mux.HandleFunc("GET /admin/realms/{realm}/users", handleListUsers)
+	mux.HandleFunc("POST /admin/realms/{realm}/users", handleCreateUser)
 	mux.HandleFunc("GET /admin/realms/{realm}/users/{user}", handleGetUser)
 	mux.HandleFunc("GET /admin/realms/{realm}/users/{user}/role-mappings/clients/{clientUUID}", handleListUserClientRoles)
 	mux.HandleFunc("POST /admin/realms/{realm}/users/{user}/role-mappings/clients/{clientUUID}", handleNoContentPath)
@@ -260,6 +262,11 @@ func handleGetUser(w http.ResponseWriter, r *http.Request) {
 
 func handleListUsers(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, fmt.Sprintf(`[{"id":%q,"username":"alice"}]`, testUserID))
+}
+
+func handleCreateUser(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Location", fmt.Sprintf("/admin/realms/%s/users/%s", testRealm, testUserID))
+	w.WriteHeader(http.StatusCreated)
 }
 
 func handleListUserClientRoles(w http.ResponseWriter, r *http.Request) {
