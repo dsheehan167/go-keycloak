@@ -90,6 +90,54 @@ func TestUser_List(t *testing.T) {
 	}
 }
 
+func TestUser_Create(t *testing.T) {
+	testClient, err := NewClient(testAuth.BaseURL, testAuth.Realm)
+	if err != nil {
+		t.Errorf("error creating client - %s", err)
+	}
+
+	tt := []struct {
+		testcase   string
+		client     *Client
+		options    CreateUserOptions
+		shouldPass bool
+	}{
+		{
+			"Valid",
+			c,
+			CreateUserOptions{
+				Username:      testUsername,
+				Email:         "alice@example.com",
+				Enabled:       true,
+				EmailVerified: true,
+				Credentials:   []Credential{{Type: "password", Value: "s3cret", Temporary: true}},
+			},
+			true,
+		},
+		{"Unauthenticated client", testClient, CreateUserOptions{Username: testUsername}, false},
+		{"Missing username", c, CreateUserOptions{}, false},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.testcase, func(t *testing.T) {
+			user, err := tc.client.Users.Create(ctx, tc.options)
+			if err != nil {
+				if tc.shouldPass {
+					t.Errorf("error creating user - %s", err)
+					return
+				}
+				t.Logf("user not created. This is expected - %s", err)
+				return
+			}
+			if !tc.shouldPass {
+				t.Errorf("user created unexpectedly: %#v\n", user)
+				return
+			}
+			t.Logf("user created successfully: %#v\n", user)
+		})
+	}
+}
+
 func TestUser_ListClientRoles(t *testing.T) {
 	testClient, err := NewClient(testAuth.BaseURL, testAuth.Realm)
 	if err != nil {

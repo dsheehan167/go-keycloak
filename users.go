@@ -32,6 +32,34 @@ type ListUsersOptions struct {
 	Search              string
 }
 
+// Credential models a Keycloak credential entry. For password
+// registration set Type to "password".
+type Credential struct {
+	Type      string `json:"type"`
+	Value     string `json:"value"`
+	Temporary bool   `json:"temporary"`
+}
+
+// CreateUserOptions describes a new user. Username is required; all
+// other fields map directly to Keycloak's UserRepresentation. Set
+// Credentials to seed an initial password.
+type CreateUserOptions struct {
+	Username        string              `json:"username"`
+	Email           string              `json:"email,omitempty"`
+	FirstName       string              `json:"firstName,omitempty"`
+	LastName        string              `json:"lastName,omitempty"`
+	Enabled         bool                `json:"enabled"`
+	EmailVerified   bool                `json:"emailVerified,omitempty"`
+	Attributes      map[string][]string `json:"attributes,omitempty"`
+	Credentials     []Credential        `json:"credentials,omitempty"`
+	RequiredActions []string            `json:"requiredActions,omitempty"`
+	Groups          []string            `json:"groups,omitempty"`
+}
+
+func (o CreateUserOptions) validate() error {
+	return required("username", o.Username)
+}
+
 func (o ListUsersOptions) query() url.Values {
 	q := url.Values{}
 	o.Pagination.apply(q)
@@ -92,6 +120,37 @@ func (s *UsersService) List(ctx context.Context, opts ListUsersOptions) ([]*User
 		return nil, fmt.Errorf("decode response: %w", err)
 	}
 	return users, nil
+}
+
+// Create creates a user. Keycloak responds with 201 and a Location
+// header pointing at the new user; the ID is extracted from there and
+// the freshly created user is fetched and returned.
+func (s *UsersService) Create(ctx context.Context, opts CreateUserOptions) (*User, error) {
+	if err := s.client.requireAuth(); err != nil {
+		return nil, err
+	}
+	if err := opts.validate(); err != nil {
+		return nil, err
+	}
+	reqBody, err := json.Marshal(opts)
+	if err != nil {
+		return nil, fmt.Errorf("marshal create user: %w", err)
+	}
+	res, err := s.client.do(ctx, requestSpec{
+		method:      http.MethodPost,
+		endpoint:    pathUsers,
+		pathParams:  map[string]string{paramRealm: s.client.realm},
+		body:        reqBody,
+		contentType: contentTypeJSON,
+	})
+	if err != nil {
+		return nil, err
+	}
+	id, err := idFromLocation(res.headers.Get("Location"))
+	if err != nil {
+		return nil, fmt.Errorf("locate created user: %w", err)
+	}
+	return s.Get(ctx, id)
 }
 
 // ListClientRoles returns the client roles mapped to a user.
