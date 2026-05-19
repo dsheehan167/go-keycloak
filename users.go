@@ -60,6 +60,21 @@ func (o CreateUserOptions) validate() error {
 	return required("username", o.Username)
 }
 
+// UpdateUserOptions carries the writable fields of a user. Zero-valued
+// fields are omitted, preserving the user's existing values. Enabled
+// and EmailVerified are pointers so callers can explicitly set false
+// without losing the "leave unchanged" semantics.
+type UpdateUserOptions struct {
+	Username        string              `json:"username,omitempty"`
+	Email           string              `json:"email,omitempty"`
+	FirstName       string              `json:"firstName,omitempty"`
+	LastName        string              `json:"lastName,omitempty"`
+	Enabled         *bool               `json:"enabled,omitempty"`
+	EmailVerified   *bool               `json:"emailVerified,omitempty"`
+	Attributes      map[string][]string `json:"attributes,omitempty"`
+	RequiredActions []string            `json:"requiredActions,omitempty"`
+}
+
 func (o ListUsersOptions) query() url.Values {
 	q := url.Values{}
 	o.Pagination.apply(q)
@@ -151,6 +166,30 @@ func (s *UsersService) Create(ctx context.Context, opts CreateUserOptions) (*Use
 		return nil, fmt.Errorf("locate created user: %w", err)
 	}
 	return s.Get(ctx, id)
+}
+
+// Update replaces the writable fields of a user.
+func (s *UsersService) Update(ctx context.Context, userID string, opts UpdateUserOptions) (*User, error) {
+	if err := s.client.requireAuth(); err != nil {
+		return nil, err
+	}
+	if err := required("userID", userID); err != nil {
+		return nil, err
+	}
+	reqBody, err := json.Marshal(opts)
+	if err != nil {
+		return nil, fmt.Errorf("marshal update user: %w", err)
+	}
+	if _, err := s.client.do(ctx, requestSpec{
+		method:      http.MethodPut,
+		endpoint:    pathUser,
+		pathParams:  map[string]string{paramRealm: s.client.realm, paramUser: userID},
+		body:        reqBody,
+		contentType: contentTypeJSON,
+	}); err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, userID)
 }
 
 // ListClientRoles returns the client roles mapped to a user.

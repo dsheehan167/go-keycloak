@@ -138,6 +138,46 @@ func TestUser_Create(t *testing.T) {
 	}
 }
 
+func TestUser_Update(t *testing.T) {
+	testClient, err := NewClient(testAuth.BaseURL, testAuth.Realm)
+	if err != nil {
+		t.Errorf("error creating client - %s", err)
+	}
+
+	enabled := false
+	tt := []struct {
+		testcase   string
+		client     *Client
+		userID     string
+		options    UpdateUserOptions
+		shouldPass bool
+	}{
+		{"Valid", c, testUserID, UpdateUserOptions{FirstName: "renamed", Enabled: &enabled}, true},
+		{"Unauthenticated client", testClient, testUserID, UpdateUserOptions{FirstName: "renamed"}, false},
+		{"Missing user ID", c, "", UpdateUserOptions{FirstName: "renamed"}, false},
+		{"Invalid user ID", c, testInvalid, UpdateUserOptions{FirstName: "renamed"}, false},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.testcase, func(t *testing.T) {
+			user, err := tc.client.Users.Update(ctx, tc.userID, tc.options)
+			if err != nil {
+				if tc.shouldPass {
+					t.Errorf("error updating user - %s", err)
+					return
+				}
+				t.Logf("user not updated. This is expected - %s", err)
+				return
+			}
+			if !tc.shouldPass {
+				t.Errorf("user updated unexpectedly: %#v\n", user)
+				return
+			}
+			t.Logf("user updated successfully: %#v\n", user)
+		})
+	}
+}
+
 func TestUser_ListClientRoles(t *testing.T) {
 	testClient, err := NewClient(testAuth.BaseURL, testAuth.Realm)
 	if err != nil {

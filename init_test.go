@@ -94,6 +94,7 @@ func testMux() *http.ServeMux {
 	mux.HandleFunc("GET /admin/realms/{realm}/users", handleListUsers)
 	mux.HandleFunc("POST /admin/realms/{realm}/users", handleCreateUser)
 	mux.HandleFunc("GET /admin/realms/{realm}/users/{user}", handleGetUser)
+	mux.HandleFunc("PUT /admin/realms/{realm}/users/{user}", handleNoContentPath)
 	mux.HandleFunc("GET /admin/realms/{realm}/users/{user}/role-mappings/clients/{clientUUID}", handleListUserClientRoles)
 	mux.HandleFunc("POST /admin/realms/{realm}/users/{user}/role-mappings/clients/{clientUUID}", handleNoContentPath)
 	mux.HandleFunc("DELETE /admin/realms/{realm}/users/{user}/role-mappings/clients/{clientUUID}", handleNoContentPath)
